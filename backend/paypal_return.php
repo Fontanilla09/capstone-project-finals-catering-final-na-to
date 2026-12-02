@@ -9,12 +9,45 @@ $signature = (string) ($_GET['signature'] ?? '');
 $expected_signature = hash_hmac('sha256', $reservation_id . '|' . $payment_type, $paypal_client_secret);
 
 if (($_GET['cancelled'] ?? '') === '1') {
-    if ($reservation_id > 0 && hash_equals($expected_signature, $signature) && $payment_type === 'down_payment') {
-        supabase_request('DELETE', 'reservations', [
+    if (
+        $reservation_id <= 0
+        || !in_array($payment_type, ['down_payment', 'balance'], true)
+        || !hash_equals($expected_signature, $signature)
+    ) {
+        error_log('PayPal cancellation callback failed validation.');
+        header('Location: ' . $frontend_url . '/dashboard/customer?payment=cancel_failed');
+        exit;
+    }
+
+    if ($payment_type === 'down_payment') {
+        $cancelled = supabase_request('PATCH', 'reservations', [
             'id' => 'eq.' . $reservation_id,
             'payment_status' => 'eq.pending',
             'reservation_status' => 'eq.pending',
-        ], null, 'return=minimal');
+        ], ['reservation_status' => 'cancelled']);
+        if (!$cancelled['ok']) {
+            error_log('PayPal cancellation could not update reservation ' . $reservation_id . ': ' . json_encode($cancelled['data'] ?? $cancelled['error']));
+            header('Location: ' . $frontend_url . '/dashboard/customer?payment=cancel_failed');
+            exit;
+        }
+        if (!supabase_row($cancelled)) {
+            $latest = supabase_request('GET', 'reservations', [
+                'select' => 'payment_status,reservation_status',
+                'id' => 'eq.' . $reservation_id,
+                'limit' => '1',
+            ]);
+            $latest_reservation = supabase_row($latest);
+            if (
+                !$latest['ok']
+                || !$latest_reservation
+                || $latest_reservation['reservation_status'] !== 'cancelled'
+                || $latest_reservation['payment_status'] !== 'pending'
+            ) {
+                error_log('PayPal cancellation did not update pending reservation ' . $reservation_id . '.');
+                header('Location: ' . $frontend_url . '/dashboard/customer?payment=cancel_failed');
+                exit;
+            }
+        }
     }
 
     header('Location: ' . $frontend_url . '/dashboard/customer?payment=cancelled');

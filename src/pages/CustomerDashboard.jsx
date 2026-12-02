@@ -244,6 +244,12 @@ export default function CustomerDashboard() {
         if (latestPayment) setReceipt(latestPayment);
       }
       setStatus('');
+      if (query.get('payment') === 'cancelled') {
+        setStatus('PayPal checkout was cancelled. No payment was recorded.');
+      }
+      if (query.get('payment') === 'cancel_failed') {
+        setStatus('PayPal checkout was cancelled, but we could not confirm the cancellation. Please refresh or contact support.');
+      }
       if (query.get('gcash') === 'submitted') {
         setStatus('GCash receipt submitted. The caterer must confirm it before your payment is marked received.');
       }
