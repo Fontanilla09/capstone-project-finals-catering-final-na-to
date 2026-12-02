@@ -155,7 +155,9 @@ export default function DashboardPage({
   onPayCustomerNotice,
   onSessionVerified,
 }) {
-  const [initialProfile] = useState(() => getCachedDashboardProfile(role));
+  const [initialProfile] = useState(() => (
+    section === 'messages' ? null : getCachedDashboardProfile(role)
+  ));
   const [displayName, setDisplayName] = useState(initialProfile?.displayName || '');
   const [displayEmail, setDisplayEmail] = useState(initialProfile?.displayEmail || '');
   const [profileImage, setProfileImage] = useState('');
