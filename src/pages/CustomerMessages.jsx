@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Send } from "lucide-react";
+import { RefreshCw, Send } from "lucide-react";
 import { API_BASE } from "../lib/api";
 import { getChatModerationError } from "../lib/chatModeration";
 import { supabase } from "../lib/supabase";
@@ -57,6 +57,8 @@ export default function CustomerMessages() {
   const [subscribedCaterers, setSubscribedCaterers] = useState([]);
   const [subscribedCaterersError, setSubscribedCaterersError] = useState("");
   const [messages, setMessages] = useState([]);
+  const [messageLoadError, setMessageLoadError] = useState("");
+  const [refreshingMessages, setRefreshingMessages] = useState(false);
   const [text, setText] = useState("");
   const [attachment, setAttachment] = useState(null);
   const [status, setStatus] = useState("");
@@ -123,9 +125,19 @@ export default function CustomerMessages() {
       });
       if (error) throw error;
       setMessages(data || []);
+      setMessageLoadError("");
     } catch (error) {
       setMessages([]);
-      setStatus("");
+      setMessageLoadError(error?.message || "Messages could not be loaded.");
+    }
+  }
+  async function refreshMessages() {
+    if (refreshingMessages || !customer || !caterer) return;
+    setRefreshingMessages(true);
+    try {
+      await loadMessages();
+    } finally {
+      setRefreshingMessages(false);
     }
   }
   const handleSessionVerified = useCallback((verifiedSession) => {
@@ -408,7 +420,23 @@ export default function CustomerMessages() {
               ) : (
                 <span className="online-dot">Live</span>
               )}
+              {customer && caterer && (
+                <button
+                  className="button button-secondary button-small"
+                  disabled={refreshingMessages}
+                  onClick={refreshMessages}
+                  type="button"
+                >
+                  <RefreshCw size={14} aria-hidden="true" />
+                  {refreshingMessages ? "Refreshing…" : "Refresh"}
+                </button>
+              )}
             </header>
+            {messageLoadError && (
+              <p className="form-alert error-alert" role="alert">
+                {messageLoadError}
+              </p>
+            )}
             {customer && caterer ? (
               <>
                 <div className="messenger-messages">
