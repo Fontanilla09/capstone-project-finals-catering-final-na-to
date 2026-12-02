@@ -30,7 +30,7 @@ export default function Login() {
       const { data: profiles, error: profileError } = await supabase.rpc('get_my_profile');
       const profile = profiles?.[0];
       if (profileError || !profile) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         if (profileError) throw new Error(profileError.message);
         throw new Error('Could not find a profile for this account.');
       }
@@ -38,7 +38,7 @@ export default function Login() {
         const { data: rejectionReason, error: rejectionError } = await supabase.rpc('get_my_rejection_reason');
         if (rejectionError) throw new Error(rejectionError.message);
         if (rejectionReason) {
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: 'local' });
           throw new Error(`Your account was rejected by the admin. Reason: ${rejectionReason}`);
         }
       }
@@ -47,10 +47,10 @@ export default function Login() {
         const { data: suspensionReason, error: suspensionError } = await supabase.rpc('get_my_caterer_suspension_reason');
         if (suspensionError) throw new Error(suspensionError.message);
         if (suspensionReason) {
-          await supabase.auth.signOut();
+          await supabase.auth.signOut({ scope: 'local' });
           throw new Error(`Your caterer account has been restricted by the admin. Reason: ${suspensionReason}`);
         }
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         throw new Error('Your account is waiting for admin verification.');
       }
 
