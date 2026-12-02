@@ -461,6 +461,18 @@ export default function CustomerDashboard() {
     }
   }
 
+  async function removeUnpaidReservation(id) {
+    if (!window.confirm('Cancel and remove this unpaid booking from your list? The booking record will be kept.')) return;
+    try {
+      const { error } = await supabase.rpc('dismiss_unpaid_reservation', { p_reservation_id: id });
+      if (error) throw error;
+      setReservations((current) => current.filter((item) => String(item.id) !== String(id)));
+      setStatus('Unpaid booking removed from your list.');
+    } catch (error) {
+      setStatus(error.message);
+    }
+  }
+
   async function requestCancellation(reservation) {
     const reason = window.prompt('Please explain why you need to cancel this booking (at least 5 characters).');
     if (reason === null) return;
@@ -1125,6 +1137,20 @@ export default function CustomerDashboard() {
                                       Remove booking
                                     </button>
                                   )
+                                ) : item.reservation_status === 'pending'
+                                  && Number(item.paid_amount || 0) <= 0
+                                  && cancellationRequest?.request_status !== 'pending' ? (
+                                  <button
+                                    className="customer-action-danger"
+                                    onClick={() => {
+                                      setOpenReservationMenu(null);
+                                      removeUnpaidReservation(item.id);
+                                    }}
+                                    role="menuitem"
+                                    type="button"
+                                  >
+                                    Remove unpaid booking
+                                  </button>
                                 ) : (
                                   ['pending', 'confirmed'].includes(item.reservation_status) && (
                                     <button
