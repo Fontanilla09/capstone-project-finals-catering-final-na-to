@@ -546,35 +546,31 @@ export default function CustomerDashboard() {
     }
   }
 
-  const paidReservations = useMemo(
-    () => reservations.filter((item) => Number(item.paid_amount || 0) > 0),
-    [reservations],
-  );
   const calendarBookingDates = useMemo(
-    () => paidReservations
+    () => reservations
       .filter((item) => ['pending', 'confirmed', 'completed'].includes(item.reservation_status))
       .map((item) => item.event_date),
-    [paidReservations],
+    [reservations],
   );
   const summary = useMemo(() => ({
-    total: paidReservations.length,
-    pending: paidReservations.filter((item) => item.reservation_status === 'pending').length,
-  }), [paidReservations]);
-  const upcomingReservations = useMemo(() => paidReservations
+    total: reservations.length,
+    pending: reservations.filter((item) => item.reservation_status === 'pending').length,
+  }), [reservations]);
+  const upcomingReservations = useMemo(() => reservations
     .filter((item) => !['cancelled', 'completed'].includes(item.reservation_status))
     .filter((item) => {
       const days = daysUntilEvent(item.event_date);
       return days !== null && days >= 0;
     })
-    .sort((first, second) => String(first.event_date || '9999-12-31').localeCompare(String(second.event_date || '9999-12-31'))), [paidReservations]);
+    .sort((first, second) => String(first.event_date || '9999-12-31').localeCompare(String(second.event_date || '9999-12-31'))), [reservations]);
   const nextEvent = upcomingReservations[0] || null;
-  const totalPaid = paidReservations.reduce((sum, item) => sum + Math.max(0, Number(item.paid_amount || 0)), 0);
-  const totalBalance = paidReservations.reduce((sum, item) => {
+  const totalPaid = reservations.reduce((sum, item) => sum + Math.max(0, Number(item.paid_amount || 0)), 0);
+  const totalBalance = reservations.reduce((sum, item) => {
     if (!['confirmed', 'completed'].includes(item.reservation_status)) return sum;
     return sum + Math.max(0, Number(item.total_amount || 0) - Number(item.paid_amount || 0));
   }, 0);
   const actionItems = useMemo(() => {
-    const balanceActions = paidReservations
+    const balanceActions = reservations
       .filter((item) => ['confirmed', 'completed'].includes(item.reservation_status))
       .filter((item) => Number(item.total_amount || 0) > Number(item.paid_amount || 0))
       .map((item) => ({
@@ -583,14 +579,14 @@ export default function CustomerDashboard() {
         reservation: item,
         detail: `Pay before the event · ${formatEventDate(item.event_date)}`,
       }));
-    const reviewActions = paidReservations.filter(canReview).filter((item) => !item.review_rating).map((item) => ({
+    const reviewActions = reservations.filter(canReview).filter((item) => !item.review_rating).map((item) => ({
       id: `review-${item.id}`,
       type: 'review',
       reservation: item,
       title: `Rate your ${item.package_name} event`,
       detail: 'Help others choose the right caterer',
     }));
-    const approvalActions = paidReservations.filter((item) => item.reservation_status === 'pending').map((item) => ({
+    const approvalActions = reservations.filter((item) => item.reservation_status === 'pending').map((item) => ({
       id: `approval-${item.id}`,
       type: 'approval',
       reservation: item,
@@ -598,13 +594,13 @@ export default function CustomerDashboard() {
       detail: `Requested for ${formatEventDate(item.event_date)}`,
     }));
     return [...balanceActions, ...reviewActions, ...approvalActions];
-  }, [paidReservations]);
+  }, [reservations]);
   const visibleReservations = useMemo(
-    () => paidReservations.filter((item) => ['cancelled', 'completed'].includes(item.reservation_status) === showBookingHistory),
-    [paidReservations, showBookingHistory],
+    () => reservations.filter((item) => ['cancelled', 'completed'].includes(item.reservation_status) === showBookingHistory),
+    [reservations, showBookingHistory],
   );
 
-  const reminders = useMemo(() => paidReservations.flatMap((item) => {
+  const reminders = useMemo(() => reservations.flatMap((item) => {
     const notices = [];
     const paidAmount = Number(item.paid_amount || 0);
     const totalAmount = Number(item.total_amount || 0);
@@ -634,7 +630,7 @@ export default function CustomerDashboard() {
       }
     }
     return notices;
-  }), [paidReservations]);
+  }), [reservations]);
   const dashboardNotices = [...statusAlerts, ...reminders];
   const nextEventDays = nextEvent ? daysUntilEvent(nextEvent.event_date) : null;
   const nextEventPaid = nextEvent ? Number(nextEvent.paid_amount || 0) : 0;
@@ -882,7 +878,7 @@ export default function CustomerDashboard() {
               <h3>{showBookingHistory ? 'Booking history' : 'Your reservations'}</h3>
             </div>
             <button className="button button-secondary button-small" onClick={() => setShowBookingHistory((show) => !show)} type="button" aria-pressed={showBookingHistory}>
-              {showBookingHistory ? 'Back to reservations' : `History (${paidReservations.filter((item) => ['cancelled', 'completed'].includes(item.reservation_status)).length})`}
+              {showBookingHistory ? 'Back to reservations' : `History (${reservations.filter((item) => ['cancelled', 'completed'].includes(item.reservation_status)).length})`}
             </button>
           </div>
 
@@ -1164,7 +1160,7 @@ export default function CustomerDashboard() {
                   <tr>
                     <td colSpan="7" className="empty-cell">
                       <div className="customer-empty-state">
-                        <p>{showBookingHistory ? 'No paid cancelled or completed bookings yet.' : 'No paid reservations to display yet.'}</p>
+                        <p>{showBookingHistory ? 'No cancelled or completed bookings yet.' : 'No reservations to display yet.'}</p>
                         {!showBookingHistory && <a className="button button-primary" href="/packages">Explore caterers <ArrowRight size={16} aria-hidden="true" /></a>}
                       </div>
                     </td>
