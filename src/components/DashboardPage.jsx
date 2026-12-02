@@ -36,8 +36,8 @@ import {
 import LoadingSpinner from './LoadingSpinner.jsx';
 
 const dashboardSections = {
-  customer: [['overview', 'Dashboard', '/dashboard/customer'], ['packages', 'Explore caterers', '/packages'], ['messages', 'Messages', '/dashboard/messages'], ['support', 'Help & Support', '/dashboard/customer/support'], ['settings', 'Settings', '/dashboard/customer/settings']],
-  caterer: [['overview', 'Dashboard', '/dashboard/caterer'], ['reservations', 'Reservations', '/dashboard/caterer/reservations'], ['services', 'Manage services', '/dashboard/caterer/services'], ['ai-photos', 'Venue Visualizer', '/dashboard/caterer/ai-photos'], ['reviews', 'Reviews & ratings', '/dashboard/caterer/reviews'], ['earnings', 'Earnings', '/dashboard/caterer/earnings'], ['messages', 'Messages', '/dashboard/messages'], ['profile', 'Business profile', '/dashboard/caterer/profile']],
+  customer: [['overview', 'Dashboard', '/dashboard/customer'], ['packages', 'Explore caterers', '/packages'], ['messages', 'Messages', '/dashboard/messages?as=customer'], ['support', 'Help & Support', '/dashboard/customer/support'], ['settings', 'Settings', '/dashboard/customer/settings']],
+  caterer: [['overview', 'Dashboard', '/dashboard/caterer'], ['reservations', 'Reservations', '/dashboard/caterer/reservations'], ['services', 'Manage services', '/dashboard/caterer/services'], ['ai-photos', 'Venue Visualizer', '/dashboard/caterer/ai-photos'], ['reviews', 'Reviews & ratings', '/dashboard/caterer/reviews'], ['earnings', 'Earnings', '/dashboard/caterer/earnings'], ['messages', 'Messages', '/dashboard/messages?as=caterer'], ['profile', 'Business profile', '/dashboard/caterer/profile']],
   admin: [['overview', 'Dashboard', '/dashboard/admin'], ['cater-management', 'Cater Management', '/dashboard/admin/cater-management'], ['customer-management', 'Customer Management', '/dashboard/admin/customers'], ['reports', 'Reports & complaints', '/dashboard/admin/reports'], ['users', 'User management', '/dashboard/admin/users'], ['activity', 'Activity log', '/dashboard/admin/activity']],
 };
 
@@ -155,9 +155,7 @@ export default function DashboardPage({
   onPayCustomerNotice,
   onSessionVerified,
 }) {
-  const [initialProfile] = useState(() => (
-    section === 'messages' ? null : getCachedDashboardProfile(role)
-  ));
+  const [initialProfile] = useState(() => getCachedDashboardProfile(role));
   const [displayName, setDisplayName] = useState(initialProfile?.displayName || '');
   const [displayEmail, setDisplayEmail] = useState(initialProfile?.displayEmail || '');
   const [profileImage, setProfileImage] = useState('');
@@ -219,7 +217,7 @@ export default function DashboardPage({
         id: 'customer-messages',
         title: `${unreadMessages} unread message${unreadMessages === 1 ? '' : 's'}`,
         message: 'A caterer sent you a message.',
-        href: '/dashboard/messages',
+        href: '/dashboard/messages?as=customer',
         icon: MessageCircle,
         tone: 'message',
         count: unreadMessages,
@@ -251,7 +249,7 @@ export default function DashboardPage({
           id: 'caterer-messages',
           title: `${unreadMessages} unread message${unreadMessages === 1 ? '' : 's'}`,
           message: 'A customer is waiting for your reply.',
-          href: '/dashboard/messages',
+          href: '/dashboard/messages?as=caterer',
           icon: MessageCircle,
           tone: 'message',
           count: unreadMessages,
@@ -413,8 +411,8 @@ export default function DashboardPage({
           customerId: profile.customer_id || null,
           catererId: profile.caterer_id || null,
         };
-        dashboardProfileCache.set(role, { profile: verifiedProfile, cachedAt: Date.now() });
-        storeCachedDashboardProfile(role, verifiedProfile);
+        dashboardProfileCache.set(verifiedRole, { profile: verifiedProfile, cachedAt: Date.now() });
+        storeCachedDashboardProfile(verifiedRole, verifiedProfile);
         setDisplayName(verifiedProfile.displayName);
         setDisplayEmail(verifiedProfile.displayEmail);
         setCurrentUserId(verifiedProfile.userId);
@@ -715,7 +713,7 @@ export default function DashboardPage({
     }
   }
 
-  if (!authChecked && authCheckError) {
+  if (!authChecked && authCheckError && section !== 'messages') {
     return (
       <main className={`dashboard-page${role === 'customer' ? ' dashboard-page-customer' : ''}${role === 'caterer' ? ' dashboard-page-caterer' : ''}${role === 'admin' ? ' dashboard-page-admin' : ''}`}>
         <div className="dashboard-auth-loading" role="alert">
@@ -736,27 +734,7 @@ export default function DashboardPage({
     );
   }
 
-  if (!authChecked && section === 'messages') {
-    return (
-      <main className="dashboard-page dashboard-page-message-auth-loading">
-        <header className="dashboard-header">
-          <div className="dashboard-header-left">
-            <div className="dashboard-brand-block">
-              <span className="dashboard-brand-small">CATERAI WORKSPACE</span>
-              <h1>Messages</h1>
-            </div>
-          </div>
-        </header>
-        <div className="dashboard-shell dashboard-shell-message-auth-loading">
-          <section className="dashboard-content-panel">
-            {children || <LoadingSpinner compact />}
-          </section>
-        </div>
-      </main>
-    );
-  }
-
-  if (!authChecked) return <main className={`dashboard-page${role === 'customer' ? ' dashboard-page-customer' : ''}${role === 'caterer' ? ' dashboard-page-caterer' : ''}${role === 'admin' ? ' dashboard-page-admin' : ''}`}><LoadingSpinner fullPage /></main>;
+  if (!authChecked && section !== 'messages') return <main className={`dashboard-page${role === 'customer' ? ' dashboard-page-customer' : ''}${role === 'caterer' ? ' dashboard-page-caterer' : ''}${role === 'admin' ? ' dashboard-page-admin' : ''}`}><LoadingSpinner fullPage /></main>;
 
   return (
     <main className={`dashboard-page${role === 'customer' ? ' dashboard-page-customer' : ''}${role === 'caterer' ? ' dashboard-page-caterer' : ''}${role === 'admin' ? ' dashboard-page-admin' : ''}`}>
@@ -911,8 +889,8 @@ export default function DashboardPage({
           <div className="dashboard-user-pill" aria-label="Signed in user">
             {profileImageSrc ? <img className="dashboard-user-avatar dashboard-user-avatar-image" src={profileImageSrc} alt="Profile" onError={() => setProfileImage('')} /> : <div className="dashboard-user-avatar" aria-hidden="true">{getInitials(displayName)}</div>}
             <div className="dashboard-user-meta">
-              <strong>{displayName || 'Customer'}</strong>
-              <small>{displayEmail || 'customer@caterai.com'}</small>
+              <strong>{displayName || dashboardTitles[role]}</strong>
+              <small>{displayEmail || ''}</small>
             </div>
           </div>
         </div>
@@ -930,8 +908,8 @@ export default function DashboardPage({
             <div className="dashboard-user-pill" aria-label="Signed in user">
               {profileImageSrc ? <img className="dashboard-user-avatar dashboard-user-avatar-image" src={profileImageSrc} alt="Profile" onError={() => setProfileImage('')} /> : <div className="dashboard-user-avatar" aria-hidden="true">{getInitials(displayName)}</div>}
               <div className="dashboard-user-meta">
-                <strong>{displayName || 'Customer'}</strong>
-                <small>{displayEmail || 'customer@caterai.com'}</small>
+                <strong>{displayName || dashboardTitles[role]}</strong>
+                <small>{displayEmail || ''}</small>
               </div>
             </div>
           </div>
@@ -971,7 +949,22 @@ export default function DashboardPage({
               <button type="button" onClick={() => setReservationNotice(null)} aria-label="Dismiss booking notification"><X size={17} aria-hidden="true" /></button>
             </div>
           )}
-          {children || (
+          {section === 'messages' && authCheckError ? (
+            <div className="dashboard-auth-loading" role="alert">
+              <p>{authCheckError}</p>
+              <button
+                className="button button-primary"
+                onClick={() => {
+                  setAuthCheckError('');
+                  setAuthRetryKey((attempt) => attempt + 1);
+                }}
+                type="button"
+              >
+                Try again
+              </button>
+              <p><a href="/login">Return to login</a></p>
+            </div>
+          ) : children || (
             <>
               <h2>{section === 'overview' ? 'Welcome back.' : current[1]}</h2>
               <p>This React workspace is ready for your {role} tools. Your account and workspace data are connected through Supabase.</p>

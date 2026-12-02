@@ -53,6 +53,7 @@ export default function CustomerMessages() {
   const selectedCustomer = query.get("customer_id") || "";
   const selectedCaterer = query.get("caterer_id") || "";
   const packageId = query.get("package_id") || "0";
+  const requestedRole = query.get("as");
   const [conversations, setConversations] = useState([]);
   const [subscribedCaterers, setSubscribedCaterers] = useState([]);
   const [subscribedCaterersError, setSubscribedCaterersError] = useState("");
@@ -62,7 +63,7 @@ export default function CustomerMessages() {
   const [text, setText] = useState("");
   const [attachment, setAttachment] = useState(null);
   const [status, setStatus] = useState("");
-  const [role, setRole] = useState("customer");
+  const [role, setRole] = useState(requestedRole === "caterer" ? "caterer" : "customer");
   const [session, setSession] = useState(null);
   const sessionUserId = useRef(null);
   const [conversationTitle, setConversationTitle] = useState("");
@@ -273,7 +274,7 @@ export default function CustomerMessages() {
       activeDirectoryCaterer?.last_active_at,
   );
   const conversationHref = (item) =>
-    `/dashboard/messages?customer_id=${item.customer_id || ""}&caterer_id=${item.caterer_id || ""}&package_id=${item.package_id || 0}`;
+    `/dashboard/messages?as=${role}&customer_id=${item.customer_id || ""}&caterer_id=${item.caterer_id || ""}&package_id=${item.package_id || 0}`;
   return (
     <DashboardPage role={role} section="messages" onSessionVerified={handleSessionVerified}>
       {session ? <>
@@ -303,7 +304,7 @@ export default function CustomerMessages() {
                     </p>
                   ) : newMessageCaterers.length ? (
                     newMessageCaterers.map((item) => {
-                      const href = `/dashboard/messages?customer_id=${customer || ""}&caterer_id=${item.caterer_id}&package_id=0`;
+                      const href = `/dashboard/messages?as=customer&customer_id=${customer || ""}&caterer_id=${item.caterer_id}&package_id=0`;
                       const isActive =
                         String(item.caterer_id) === String(caterer) &&
                         packageId === "0";
