@@ -33,22 +33,42 @@ export default function AdminDashboard() {
 
   async function load() {
     try {
-      const [overviewResult, subscriptionResult, customersResult] = await Promise.all([
+      const [overviewResult, subscriptionResult, customersResult, accountsResult] = await Promise.all([
         supabase.rpc('get_admin_overview'),
         supabase.rpc('get_admin_subscription_earnings'),
         supabase.rpc('get_admin_customers'),
+        supabase.rpc('get_admin_accounts'),
       ]);
       if (overviewResult.error) throw overviewResult.error;
       if (subscriptionResult.error) throw subscriptionResult.error;
+      if (accountsResult.error) throw accountsResult.error;
       const overview = overviewResult.data;
       const overviewStats = overview.stats || {};
+      const catererAccounts = (accountsResult.data || []).filter((account) =>
+        account.role === 'caterer' && account.caterer_id,
+      );
+      const verifiedCaterers = catererAccounts.filter((account) => account.caterer_verified);
+      const pendingCaterers = catererAccounts.filter((account) =>
+        !account.caterer_verified && !account.rejection_reason,
+      );
       if (!customersResult.error) {
         const activeCustomerCount = (customersResult.data || [])
           .filter((customer) => !customer.rejection_reason)
           .length;
-        setStats({ ...overviewStats, customers: activeCustomerCount });
+        setStats({
+          ...overviewStats,
+          caterers: verifiedCaterers.length + pendingCaterers.length,
+          verified: verifiedCaterers.length,
+          pending: pendingCaterers.length,
+          customers: activeCustomerCount,
+        });
       } else {
-        setStats(overviewStats);
+        setStats({
+          ...overviewStats,
+          caterers: verifiedCaterers.length + pendingCaterers.length,
+          verified: verifiedCaterers.length,
+          pending: pendingCaterers.length,
+        });
       }
       setAnalytics({
         ...(overview.analytics || { statuses: {} }),
@@ -107,10 +127,6 @@ export default function AdminDashboard() {
     };
   }, []);
 
-  const caterersNotYetVerified = Math.max(
-    Number(stats.caterers || 0) - Number(stats.verified || 0),
-    0,
-  );
   const statusRows = useMemo(() => {
     const statuses = analytics.statuses || {};
     const knownStatuses = [
@@ -205,7 +221,7 @@ export default function AdminDashboard() {
           {[
             { label: 'Total bookings', value: analytics.bookings, hint: 'Excluding cancelled requests', Icon: ClipboardList, tone: 'violet' },
             { label: 'Subscription earnings', value: money(analytics.subscription_earnings), hint: `${analytics.paid_subscriptions || 0} paid subscriptions`, Icon: ArrowUpRight, tone: 'blue' },
-            { label: 'Caterers', value: stats.caterers ?? 0, hint: `${stats.verified ?? 0} verified · ${caterersNotYetVerified} not yet`, Icon: Building2, tone: 'green' },
+            { label: 'Caterers', value: stats.caterers ?? 0, hint: `${stats.verified ?? 0} verified · ${stats.pending ?? 0} pending review`, Icon: Building2, tone: 'green' },
             { label: 'Customers', value: stats.customers ?? 0, hint: 'Registered accounts', Icon: Users, tone: 'amber' },
           ].map(({ label, value, hint, Icon, tone }) => (
             <article className={`admin-stat admin-stat-${tone}`} key={label}>
