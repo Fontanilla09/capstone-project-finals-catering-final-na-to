@@ -359,7 +359,32 @@ export default function DashboardPage({
         return;
       }
       try {
-        const { data: authData, error: authError } = await withTimeout(supabase.auth.getUser(), 12000);
+        let { data: authData, error: authError } = await withTimeout(supabase.auth.getUser(), 12000);
+        if (authError?.status === 401) {
+          const { data: refreshedSession, error: refreshError } = await withTimeout(
+            supabase.auth.refreshSession(),
+            12000,
+          );
+          if (refreshError) {
+            if (refreshError.status === 400 || refreshError.status === 401 || refreshError.name === 'AuthSessionMissingError') {
+              clearCachedProfile();
+              redirectToLogin();
+              return;
+            }
+            throw refreshError;
+          }
+          if (!refreshedSession.session) {
+            clearCachedProfile();
+            redirectToLogin();
+            return;
+          }
+          const refreshedUser = await withTimeout(
+            supabase.auth.getUser(refreshedSession.session.access_token),
+            12000,
+          );
+          authData = refreshedUser.data;
+          authError = refreshedUser.error;
+        }
         if (authError) {
           if (authError.status === 401 || authError.name === 'AuthSessionMissingError') {
             clearCachedProfile();
