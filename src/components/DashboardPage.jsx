@@ -344,7 +344,18 @@ export default function DashboardPage({
     let active = true;
     let checking = false;
     const redirectToLogin = () => {
-      if (window.location.pathname !== '/login') window.location.replace('/login');
+      if (window.location.pathname === '/login') return;
+      const payment = new URLSearchParams(window.location.search).get('payment');
+      if (
+        role === 'customer'
+        && ['/dashboard/customer', '/dashboard/venue'].includes(window.location.pathname)
+        && ['success', 'failed', 'cancelled', 'cancel_failed'].includes(payment)
+      ) {
+        const destination = `${window.location.pathname}${window.location.search}`;
+        window.location.replace(`/login?redirect=${encodeURIComponent(destination)}`);
+        return;
+      }
+      window.location.replace('/login');
     };
     const clearCachedProfile = () => {
       clearCachedDashboardProfile(role);

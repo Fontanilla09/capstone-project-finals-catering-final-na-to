@@ -2,6 +2,25 @@ import { useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Flower2, LockKeyhole, Mail } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
+function getCustomerPaymentRedirect(value) {
+  if (!value) return '';
+  try {
+    const destination = new URL(value, window.location.origin);
+    if (
+      destination.origin !== window.location.origin
+      || !['/dashboard/customer', '/dashboard/venue'].includes(destination.pathname)
+    ) return '';
+    const params = new URLSearchParams(destination.search);
+    if (!['success', 'failed', 'cancelled', 'cancel_failed'].includes(params.get('payment'))) return '';
+    if ([...params.keys()].some((key) => !['payment', 'reservation_id'].includes(key))) return '';
+    const reservationId = params.get('reservation_id');
+    if (reservationId !== null && !/^\d+$/.test(reservationId)) return '';
+    return `${destination.pathname}${destination.search}`;
+  } catch {
+    return '';
+  }
+}
+
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -58,7 +77,7 @@ export default function Login() {
         ? '/dashboard/admin'
         : profile.role === 'caterer'
           ? '/dashboard/caterer'
-          : '/dashboard/customer';
+          : getCustomerPaymentRedirect(new URLSearchParams(window.location.search).get('redirect')) || '/dashboard/customer';
       window.location.href = redirect;
     } catch (error) {
       setStatus(error.message);

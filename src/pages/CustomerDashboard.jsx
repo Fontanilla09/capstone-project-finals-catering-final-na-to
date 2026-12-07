@@ -237,13 +237,20 @@ export default function CustomerDashboard() {
       }
 
       const query = new URLSearchParams(window.location.search);
+      setStatus('');
       if (query.get('payment') === 'success') {
-        const latestPayment = dashboardReservations
-          .flatMap((reservation) => (reservation.payments || []).map((payment) => ({ reservation, payment })))
+        const reservationId = query.get('reservation_id');
+        const paidReservation = reservationId
+          ? dashboardReservations.find((reservation) => String(reservation.id) === reservationId)
+          : null;
+        const payments = reservationId
+          ? (paidReservation?.payments || []).map((payment) => ({ reservation: paidReservation, payment }))
+          : dashboardReservations.flatMap((reservation) => (reservation.payments || []).map((payment) => ({ reservation, payment })));
+        const latestPayment = payments
           .sort((first, second) => new Date(second.payment.created_at || second.payment.payment_date || 0) - new Date(first.payment.created_at || first.payment.payment_date || 0))[0];
         if (latestPayment) setReceipt(latestPayment);
+        else setStatus('PayPal reported the payment as complete, but the receipt is not available yet. Refresh your bookings shortly.');
       }
-      setStatus('');
       if (query.get('payment') === 'cancelled') {
         setStatus('PayPal checkout was cancelled. No payment was recorded.');
       }

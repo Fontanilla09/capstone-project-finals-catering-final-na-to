@@ -232,5 +232,5 @@ if (!$payout['ok']) {
     exit;
 }
 
-header('Location: ' . $frontend_url . '/dashboard/customer?payment=success');
+header('Location: ' . $frontend_url . '/dashboard/customer?payment=success&reservation_id=' . $reservation_id);
 exit;
