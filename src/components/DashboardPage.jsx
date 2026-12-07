@@ -617,16 +617,17 @@ export default function DashboardPage({
       if (error) return;
       const reservations = (data || []).filter((item) => item.payment_status !== 'pending');
       const pending = reservations.filter((item) => item.reservation_status === 'pending');
-      setPendingReservationsCount(pending.length);
       const maxId = reservations.reduce((maximum, item) => Math.max(maximum, Number(item.id) || 0), 0);
       const lastSeenId = localStorage.getItem(lastSeenKey);
       if (lastSeenId === null) {
         localStorage.setItem(lastSeenKey, String(maxId));
         localStorage.setItem(lastNotifiedKey, String(maxId));
+        setPendingReservationsCount(0);
         setReservationNotice(null);
         return;
       }
       const unread = pending.filter((item) => Number(item.id) > Number(lastSeenId));
+      setPendingReservationsCount(unread.length);
       if (!unread.length) {
         setReservationNotice(null);
         return;

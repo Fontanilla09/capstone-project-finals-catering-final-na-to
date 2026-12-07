@@ -125,8 +125,25 @@ export default function CustomerMessages() {
         message_package_id: packageId,
       });
       if (error) throw error;
-      setMessages(data || []);
+      const rows = data || [];
+      setMessages(rows);
       setMessageLoadError("");
+      if (session?.user_id) {
+        const hasUnread = rows.some(
+          (item) =>
+            String(item.receiver_id) === String(session.user_id) &&
+            item.is_read !== true,
+        );
+        if (hasUnread) {
+          await supabase.rpc("mark_my_messages_read", {
+            message_customer_id: customer,
+            message_caterer_id: caterer,
+            message_package_id: packageId,
+          });
+          window.dispatchEvent(new Event("messages-seen"));
+          await loadConversations(role);
+        }
+      }
     } catch (error) {
       setMessages([]);
       setMessageLoadError(error?.message || "Messages could not be loaded.");
